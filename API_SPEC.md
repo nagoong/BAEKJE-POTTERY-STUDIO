@@ -19,7 +19,7 @@ Returns `{ "status": "ok" }` when the server is ready.
 ### `GET /api/relics`
 
 Returns the catalog as `{ "items": [...] }`.
-Each catalog item includes its identifying and display metadata, an optional `referenceImage`/`referenceCaption`, and a `guide` object shared by the gallery and the post-creation detail screen. `guide` contains `subtitle` and `introduction`; its optional `sections` array supports ordered feature lists, paragraphs, and observation-point lists.
+Each catalog item includes its identifying and display metadata, optional `referenceImage`/`referenceCaption` and OBJ paths (`objUrl` for the source scan and `previewObjUrl` for the lighter browser preview), and a `guide` object shared by the gallery and the post-creation detail screen. `guide` contains `subtitle` and `introduction`; its optional `sections` array supports ordered feature lists, paragraphs, and observation-point lists.
 
 ### `GET /api/relics/:id`
 
@@ -60,6 +60,8 @@ Request body:
 ```
 
 `shape` must be `jar`, `pedestal`, or `threeleg`. The exhibition-only `sinbal` relic is not a maker shape. `options` stores the selected body, lid, depth, and leg settings so saved models can be reconstructed. Stroke colors and coordinates, color values, and note length are validated. An optional `migrationKey` makes migration of older browser records idempotent.
+
+The optional `modelImage` field is a JPEG data URL captured from the generated 3D preview. It is limited to 2 MiB after Base64 decoding and is used to display and export the saved pottery as an artifact card. Older records and migration requests may omit it.
 
 ## Errors and storage
 

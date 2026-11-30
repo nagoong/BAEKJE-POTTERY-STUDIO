@@ -152,6 +152,7 @@
     },
     "pattern": "cloud",
     "objUrl": "./models/kimnagyeong-final.obj",
+    "previewObjUrl": "./models/kimnagyeong-preview.obj",
     "mtlUrl": "./models/kimnagyeong.mtl"
   }
 ]

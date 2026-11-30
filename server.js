@@ -10,6 +10,7 @@ const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : pat
 const CATALOG_PATH = path.join(ROOT, 'data', 'relics.json');
 const CREATIONS_PATH = path.join(DATA_DIR, 'creations.json');
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
+const MAX_MODEL_IMAGE_LENGTH = 2_800_000;
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = process.env.HOST || '127.0.0.1';
 const SHAPES = {
@@ -100,6 +101,24 @@ function validateColor(value, fieldName) {
   return value;
 }
 
+function validateModelImage(value) {
+  if (value === undefined) return undefined;
+  const prefix = 'data:image/jpeg;base64,';
+  if (typeof value !== 'string' || value.length > MAX_MODEL_IMAGE_LENGTH || !value.startsWith(prefix)) {
+    throw apiError(400, 'INVALID_MODEL_IMAGE', '3D 토기 이미지는 제한된 JPEG 데이터여야 합니다.');
+  }
+  const encoded = value.slice(prefix.length);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 !== 0) {
+    throw apiError(400, 'INVALID_MODEL_IMAGE', '3D 토기 이미지 데이터가 올바르지 않습니다.');
+  }
+  const image = Buffer.from(encoded, 'base64');
+  if (image.length === 0 || image.length > 2 * 1024 * 1024
+    || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) {
+    throw apiError(400, 'INVALID_MODEL_IMAGE', '3D 토기 이미지의 형식 또는 크기가 올바르지 않습니다.');
+  }
+  return value;
+}
+
 function validateStrokes(value) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > 500) {
@@ -185,6 +204,7 @@ function validateCreation(body) {
     patternName: '직접 그린 창작 문양',
     color: validateColor(body.color, '토기 색상'),
     strokes: validateStrokes(body.strokes),
+    modelImage: validateModelImage(body.modelImage),
     note,
     migrationKey,
   };
