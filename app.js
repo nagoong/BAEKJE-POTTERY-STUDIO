@@ -14,10 +14,11 @@
     {id:'lotus',name:'연꽃무늬',sub:'차분한 꽃잎 장식',symbol:'✿'},
     {id:'rings',name:'새김 선무늬',sub:'정갈한 반복 선',symbol:'〰'}
   ];
-  const state = { page:'home', relicIndex:0, compareRelic:0, completedCreation:false, step:1, shape:'jar', detail:'round', shoulder:true, lower:true, cover:'open', body:'bowl', depth:'deep', legs:'inside', pattern:'none', clayColor:'#875844', drawColor:'#f6e8d2', brushSize:12, strokes:[], note:'', objName:'', records:[] };
+  const state = { page:'home', relicIndex:0, compareRelic:0, completedCreation:false, step:1, shape:'jar', detail:'round', shoulder:true, lower:true, cover:'open', body:'bowl', depth:'deep', legs:'inside', pattern:'none', clayColor:'#875844', drawColor:'#f6e8d2', brushSize:12, strokes:[], note:'', artifactName:'', artifactDescription:'', favoriteElement:'', homeScanOpen:false, objName:'', records:[] };
   const app = document.getElementById('app');
   let toastTimer;
   let creatorViews=[];
+  let homeViewerTrigger=null;
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function currentShape(){return shapes.find(x=>x.id===state.shape)||shapes[0]}
   function patternMarkup(pattern){
@@ -61,11 +62,14 @@
   function logo(){return `<span class="brand-mark"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M7 32h26M10 32V15h20v17M7 15h26L20 6 7 15Zm7 0v17m12-17v17M15 20h3m4 0h3m-10 6h3m4 0h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 35h32" stroke="currentColor" stroke-width="2"/></svg></span><span class="brand-name">BAEKJE<span>POTTERY STUDIO</span></span>`}
   function header(){const names=[['home','홈'],['gallery','전시실'],['create','제작실'],['compare','비교하기'],['records','기록실']];return `<header class="topbar"><button class="brand" data-page="home" aria-label="홈으로">${logo()}</button><nav class="nav" aria-label="주 메뉴">${names.map(([id,label])=>`<button data-page="${id}" class="${state.page===id||(state.page==='relic-detail'&&id==='gallery')?'active':''}">${label}</button>`).join('')}</nav><span class="profile-dot" title="로그인 기능 준비 중">⌂</span></header>`}
   function home(){
-    const scannedRelic=relics.find(relic=>relic.objUrl);
-    const modelPanel=scannedRelic
-      ?`<div class="hero-model-panel"><span class="hero-model-index">OBJ SCAN · 01</span><div id="home-scan-preview" class="pottery-stage-3d home-scan-preview" aria-label="${esc(scannedRelic.name)} 3D 스캔 모델"></div>${scanBadge(scannedRelic)}<div class="hero-model-info"><div><span>직접 스캔한 OBJ 모델</span><h2>${esc(scannedRelic.name)}</h2><small>드래그 회전 · 휠 확대</small></div><button class="hero-model-link" data-page="gallery">전시실에서 보기 <span>↗</span></button></div></div>`
-      :'<div class="hero-model-panel hero-model-empty"><span class="eyebrow">3D SCAN OBJECT</span><p>전시 중인 스캔 모델이 없습니다.</p><button class="btn btn-outline" data-page="gallery">전시실 확인하기</button></div>';
-    return `<main class="home-page"><section class="hero"><div class="hero-inner"><div class="hero-content"><span class="eyebrow">A DIGITAL HERITAGE EXPERIENCE</span><h1>백제의 시간을<br>빚다.</h1><p>실제 유물을 관찰하고,<br>나만의 백제 토기를 만들어 보세요.</p><div class="hero-actions"><button class="btn btn-primary" data-page="create">나만의 토기 만들기 <span>→</span></button><button class="btn btn-quiet" data-page="gallery">유물 먼저 관찰하기</button></div><div class="hero-flow"><span>OBSERVE</span><i></i><span>CREATE</span><i></i><span>COMPARE</span></div></div><div class="hero-visual">${modelPanel}</div></div></section><section class="home-intro"><div class="intro-copy"><span class="eyebrow">OBSERVE · CREATE · COMPARE</span><h2>유물을 살펴보고,<br>나만의 방식으로 다시 빚어요.</h2><p class="subhead">백제 토기의 형태와 쓰임을 살펴본 뒤, 여러 선택지를 조합해 나만의 토기를 만들어 보세요.</p></div><div class="intro-points"><div class="intro-point"><b>01</b><div><strong>실제 유물 관찰</strong><span>형태와 문양, 쓰임 살펴보기</span></div></div><div class="intro-point"><b>02</b><div><strong>나만의 토기 제작</strong><span>세부 형태와 장식 조합하기</span></div></div><div class="intro-point"><b>03</b><div><strong>비교하고 기록</strong><span>유물과 나란히 보고 저장하기</span></div></div></div></section><footer class="footer">BAEKJE POTTERY STUDIO · DIGITAL HERITAGE EXPERIENCE</footer></main>`;
+    return `<main class="home-page"><section class="home-reference-hero" aria-label="백제 디지털 유산 전시관">
+      <img class="home-reference-image" src="assets/design/baekje-digital-heritage-home.png" alt="백제의 시간을 빚다. 실제 유물을 관찰하고 나만의 백제 토기를 만들어 보세요. 직접 스캔한 심발형토기 OBJ 모델">
+      <button class="home-hotspot home-create-hotspot" data-page="create" aria-label="나만의 토기 만들기"></button>
+      <button class="home-hotspot home-gallery-hotspot" data-page="gallery" aria-label="유물 먼저 관람하기"></button>
+      <button class="home-hotspot home-scan-hotspot" data-action="home-open-3d" aria-label="심발형토기 3D 모델 회전해서 보기"></button>
+      <button class="home-hotspot home-scan-link-hotspot" data-action="home-view-scan" aria-label="전시실에서 심발형토기 보기"></button>
+      <button class="home-scan-label" type="button" data-action="home-open-3d" aria-label="직접 스캔 OBJ 3D 뷰어 열기"><span class="home-scan-label-icon">3D</span><span>직접 스캔 OBJ</span></button>
+    </section><div class="home-mobile-actions"><button class="btn btn-primary" data-page="create">나만의 토기 만들기 →</button><button class="btn btn-outline" data-action="home-open-3d">심발형토기 3D 회전 보기</button></div><section class="home-intro"><div class="intro-copy"><span class="eyebrow">OBSERVE · CREATE · COMPARE</span><h2>유물을 살펴보고,<br>나만의 방식으로 다시 빚어요.</h2><p class="subhead">백제 토기의 형태와 쓰임을 살펴본 뒤, 여러 선택지를 조합해 나만의 토기를 만들어 보세요.</p></div><div class="intro-points"><div class="intro-point"><b>01</b><div><strong>실제 유물 관찰</strong><span>형태와 문양, 쓰임 살펴보기</span></div></div><div class="intro-point"><b>02</b><div><strong>나만의 토기 제작</strong><span>세부 형태와 장식 조합하기</span></div></div><div class="intro-point"><b>03</b><div><strong>비교하고 기록</strong><span>유물과 나란히 보고 저장하기</span></div></div></div></section><footer class="footer">BAEKJE POTTERY STUDIO · DIGITAL HERITAGE EXPERIENCE</footer></main>`;
   }
   function scanBadge(relic){
     return relic.objUrl?'<span class="scan-badge"><span class="scan-badge-icon" aria-hidden="true">3D</span>직접 스캔 OBJ</span>':'';
@@ -135,7 +139,19 @@
     return `<h2>나만의 토기 완성</h2><p class="subhead">선택한 요소를 확인하고 실제 유물과 비교해 보세요.</p><div class="shape-summary"><b>${currentShape().name}</b><br>${chosenDetailName()} · 직접 그린 창작 문양</div><div class="model-disclaimer">실제 스캔 파일이 아닌, 선택한 형태와 색상·그림을 반영한 3D 제작 모형입니다.</div>`;
   }
   function creator(){return `<main><div class="container"><div class="creator-top"><div><span class="eyebrow">YOUR POTTERY WORKSHOP</span><h1 style="font-size:34px;margin:7px 0 0">나만의 토기 제작실</h1><p class="subhead">형태를 고르고 빚은 뒤, 직접 그린 장식을 입혀보세요.</p></div><button class="btn btn-quiet" data-page="gallery">유물 먼저 관찰하기</button></div>${progress()}<div class="creator-layout"><section class="preview-card"><span class="preview-hint">3D 미리보기 · 드래그 회전 · 휠 확대/축소</span><div class="preview-pot" id="pottery-preview"></div></section><section class="options-card">${createOptions()}<div class="options-footer"><span>STEP 0${state.step} / 04</span><div style="display:flex;gap:8px">${state.step>1?'<button class="btn btn-outline" data-action="prev-step">이전</button>':''}<button class="btn btn-primary" data-action="next-step">${state.step===4?'유물 설명 보기':'다음 단계'} <span>→</span></button></div></div></section></div></div><footer class="footer">BAEKJE POTTERY STUDIO</footer></main>`}
-  function compare(){const r=relics[state.compareRelic];return `<main><div class="container"><div class="page-heading"><div><span class="eyebrow">FORM & PROPORTION</span><h1>실제 유물과 비교하기</h1><p class="subhead">내가 만든 토기와 실제 출토 유물을 3D로 나란히 살펴보세요.</p></div><button class="btn btn-outline" data-page="create">제작실로 돌아가기</button></div><div class="chips">${relics.map((x,i)=>`<button class="chip ${i===state.compareRelic?'active':''}" data-compare-relic="${i}">${x.name}</button>`).join('')}</div><div class="compare-grid"><figure class="compare-figure"><div class="figure-art"><div id="compare-relic-preview" class="pottery-stage-3d"></div></div><figcaption>${r.objUrl?'직접 스캔한 OBJ 모델 · 결손부 포함':'기종 참고용 3D 모델'} · ${r.name}</figcaption></figure><figure class="compare-figure"><div class="figure-art"><div id="compare-own-preview" class="pottery-stage-3d"></div></div><figcaption>내가 만든 3D 토기 · ${currentShape().name}</figcaption></figure><section class="compare-stats"><h3>형태 비교</h3><div class="stat-row"><span>참고 유물</span><span><b>${r.name}</b></span></div><div class="stat-row"><span>내 토기</span><span><b>${currentShape().name}</b></span></div><div class="stat-row"><span>세부 형태</span><span><b>${esc(chosenDetailName())}</b></span></div><p>${state.shape===r.id?'같은 기종을 바탕으로 형태를 비교하고 있어요.':'서로 다른 기종입니다. 몸체와 받침 구조를 중심으로 살펴보세요.'} 비교 수치는 제공된 치수가 없어 표시하지 않습니다.</p></section></div><section class="note-box"><label for="pot-note">나만의 토기 특징을 적어보세요.</label><textarea id="pot-note" placeholder="예) 둥근 몸통과 좁은 입구가 특징이에요.">${esc(state.note)}</textarea><div class="note-row"><span class="subhead" style="font-size:11px">메모는 토기 기록에 함께 저장됩니다.</span><button class="btn btn-primary" data-action="save">기록 저장하기 <span>→</span></button></div></section></div><footer class="footer">BAEKJE POTTERY STUDIO</footer></main>`}
+  function favoriteElements(){
+    if(state.shape==='jar')return ['둥근 몸체','짧은 목','어깨 문양대','하부 타날문','창작 문양','토기 색감'];
+    if(state.shape==='pedestal')return ['접시형 몸체','굽다리','뚜껑받이턱','창작 문양','토기 색감'];
+    return ['반형·배형 몸체','세 개의 다리','뚜껑 구조','몸체 깊이·다리 배치','창작 문양','토기 색감'];
+  }
+  function myArtifactForm(){
+    const favorites=favoriteElements().map(item=>`<option value="${esc(item)}" ${state.favoriteElement===item?'selected':''}>${esc(item)}</option>`).join('');
+    return `<section class="note-box my-artifact-form" aria-labelledby="my-artifact-heading"><div class="my-artifact-heading"><span class="eyebrow">MY ARTIFACT</span><h2 id="my-artifact-heading">나의 토기 기록하기</h2><p>작품 카드에 담을 이름과 제작 이야기를 적어주세요.</p></div><div class="my-artifact-fields"><div class="artifact-field"><label for="artifact-name">나의 토기 이름</label><input id="artifact-name" type="text" maxlength="60" required value="${esc(state.artifactName)}" placeholder="예) 바람을 담은 그릇"></div><div class="artifact-field"><label for="favorite-element">가장 마음에 드는 요소</label><select id="favorite-element" required><option value="">요소를 선택해 주세요</option>${favorites}</select></div><div class="artifact-field artifact-field-wide"><label for="artifact-description">작품 설명 <span>이 토기에 담고 싶은 의미</span></label><textarea id="artifact-description" maxlength="800" placeholder="이 토기를 만들며 담고 싶었던 생각이나 의미를 적어보세요.">${esc(state.artifactDescription)}</textarea></div><div class="artifact-field artifact-field-wide"><label for="pot-note">제작 소감 <span>체험을 통해 새롭게 알게 된 점</span></label><textarea id="pot-note" maxlength="1000" placeholder="토기를 만들면서 새롭게 알게 된 점이나 느낀 점을 적어보세요.">${esc(state.note)}</textarea></div></div><div class="note-row"><span class="subhead">이름과 마음에 드는 요소를 선택하면 저장할 수 있어요.</span><button class="btn btn-primary" data-action="save">유물 카드 만들기 <span>→</span></button></div></section>`;
+  }
+  function compare(){
+    const r=relics[state.compareRelic];
+    return `<main><div class="container"><div class="page-heading"><div><span class="eyebrow">FORM & PROPORTION</span><h1>실제 유물과 비교하기</h1><p class="subhead">내가 만든 토기와 실제 출토 유물을 3D로 나란히 살펴보세요.</p></div><button class="btn btn-outline" data-page="create">제작실로 돌아가기</button></div><div class="chips">${relics.map((x,i)=>`<button class="chip ${i===state.compareRelic?'active':''}" data-compare-relic="${i}">${x.name}</button>`).join('')}</div><div class="compare-grid"><figure class="compare-figure"><div class="figure-art"><div id="compare-relic-preview" class="pottery-stage-3d"></div></div><figcaption>${r.objUrl?'직접 스캔한 OBJ 모델 · 결손부 포함':'기종 참고용 3D 모델'} · ${r.name}</figcaption></figure><figure class="compare-figure"><div class="figure-art"><div id="compare-own-preview" class="pottery-stage-3d"></div></div><figcaption>내가 만든 3D 토기 · ${currentShape().name}</figcaption></figure><section class="compare-stats"><h3>형태 비교</h3><div class="stat-row"><span>참고 유물</span><span><b>${r.name}</b></span></div><div class="stat-row"><span>내 토기</span><span><b>${currentShape().name}</b></span></div><div class="stat-row"><span>세부 형태</span><span><b>${esc(chosenDetailName())}</b></span></div><p>${state.shape===r.id?'같은 기종을 바탕으로 형태를 비교하고 있어요.':'서로 다른 기종입니다. 몸체와 받침 구조를 중심으로 살펴보세요.'} 비교 수치는 제공된 치수가 없어 표시하지 않습니다.</p></section></div>${myArtifactForm()}</div><footer class="footer">BAEKJE POTTERY STUDIO</footer></main>`;
+  }
   function recordPreviewOptions(record){
     const options=record.options||{};
     return {
@@ -182,7 +198,8 @@
       const image=record.modelImage
         ?`<img class="record-snapshot" src="${esc(record.modelImage)}" alt="${esc(shapeName)} 3D 대표 이미지">`
         :`<div class="record-preview-host" id="record-model-${index}" role="img" aria-label="${esc(shapeName)} 3D 대표 이미지"></div>`;
-      return `<article class="record-card artifact-record-card"><div class="record-image artifact-image">${image}<span class="artifact-image-tag">3D POTTERY</span></div><div class="record-info artifact-info"><div class="artifact-card-heading"><span>BAEKJE POTTERY STUDIO</span><span>OBJECT CARD</span></div><h2 class="artifact-title">${esc(record.title||`나의 ${shapeName}`)}</h2><dl class="artifact-details"><div><dt>선택한 기종</dt><dd>${esc(shapeName)}</dd></div><div><dt>형태적 특징</dt><dd>${esc(recordFeatures(record))}</dd></div><div><dt>창작 문양</dt><dd>${esc(recordPattern(record))}</dd></div><div><dt>제작 날짜</dt><dd>${esc(record.date||'날짜 정보 없음')}</dd></div></dl><section class="artifact-reference"><span>ARCHAEOLOGICAL REFERENCE</span><p>${esc(recordArchaeology(record))}</p></section>${record.note?`<p class="artifact-note">작품 메모 · ${esc(record.note)}</p>`:''}<div class="record-actions"><button class="btn btn-primary" data-card-download="${index}">유물 카드 PNG 저장</button><button class="btn btn-quiet" data-record-download="${index}">기록 JSON</button></div><div class="artifact-card-footer">INSPIRED BY BAEKJE HERITAGE</div></div></article>`;
+      const reflection=record.reflection||record.note||'작성하지 않았어요.';
+      return `<article class="record-card artifact-record-card"><div class="record-image artifact-image">${image}<span class="artifact-image-tag">3D POTTERY</span></div><div class="record-info artifact-info"><div class="artifact-card-heading"><span>BAEKJE POTTERY STUDIO</span><span>OBJECT CARD</span></div><h2 class="artifact-title">${esc(record.artifactName||record.title||`나의 ${shapeName}`)}</h2><dl class="artifact-details"><div><dt>선택한 기종</dt><dd>${esc(shapeName)}</dd></div><div><dt>형태적 특징</dt><dd>${esc(recordFeatures(record))}</dd></div><div><dt>창작 문양</dt><dd>${esc(recordPattern(record))}</dd></div><div><dt>제작 날짜</dt><dd>${esc(record.date||'날짜 정보 없음')}</dd></div></dl><section class="artifact-my-story"><span>MY ARTIFACT</span><dl><div><dt>작품 설명</dt><dd>${esc(record.artifactDescription||'작성하지 않았어요.')}</dd></div><div><dt>가장 마음에 드는 요소</dt><dd>${esc(record.favoriteElement||'선택하지 않았어요.')}</dd></div><div><dt>제작 소감</dt><dd>${esc(reflection)}</dd></div></dl></section><section class="artifact-reference"><span>ARCHAEOLOGICAL REFERENCE</span><p>${esc(recordArchaeology(record))}</p></section><div class="record-actions"><button class="btn btn-primary" data-card-download="${index}">유물 카드 PNG 저장</button><button class="btn btn-quiet" data-record-download="${index}">기록 JSON</button></div><div class="artifact-card-footer">INSPIRED BY BAEKJE HERITAGE</div></div></article>`;
     }).join('');
     return `<main><div class="container"><div class="page-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h1>나의 토기 기록실</h1><p class="subhead">나만의 토기를 유물 카드로 간직해 보세요.</p></div><button class="btn btn-primary" data-page="create">새 토기 만들기 <span>→</span></button></div>${state.records.length?`<div class="record-list">${cards}</div>`:`<div class="record-list"><div class="empty-state"><div class="empty-icon">◌</div><h3>아직 기록한 토기가 없어요</h3><p>제작실에서 첫 번째 토기를 만들어 보세요.</p><button class="btn btn-primary" data-page="create">토기 만들기 <span>→</span></button></div></div>`}</div><footer class="footer">BAEKJE POTTERY STUDIO</footer></main>`;
   }
@@ -570,18 +587,39 @@
     }
     renderPotteryPreview(hostId,relicModelOptions(relic));
   }
+  function homeScanModal(){
+    return `<div class="modal-backdrop home-scan-backdrop"><section class="modal home-scan-modal" role="dialog" aria-modal="true" aria-labelledby="home-scan-title"><button class="icon-btn home-scan-close" type="button" data-action="close-home-scan" aria-label="3D 뷰어 닫기">×</button><span class="eyebrow">DIRECT 3D SCAN · OBJ</span><h2 id="home-scan-title">직접 스캔한 심발형토기</h2><p>드래그하여 회전하고 스크롤하여 확대·축소해 보세요.</p><div id="home-modal-scan-preview" class="home-scan-preview pottery-stage-3d" role="img" aria-label="직접 스캔한 심발형토기 3D 모델"></div><div class="home-scan-modal-footer"><span>BAEKJE POTTERY STUDIO · DIGITAL HERITAGE</span><button class="btn btn-outline" type="button" data-action="close-home-scan">닫기</button></div></section></div>`;
+  }
+  function openHomeScanModal(trigger){
+    const relic=relics.find(item=>item.objUrl);
+    if(!relic){notify('전시 중인 스캔 OBJ 모델이 없습니다.');return}
+    if(state.homeScanOpen)return;
+    homeViewerTrigger=trigger.classList.contains('home-scan-label')
+      ?'.home-scan-label'
+      :trigger.classList.contains('home-hotspot')
+        ?'.home-scan-hotspot'
+        :'.home-mobile-actions [data-action="home-open-3d"]';
+    state.homeScanOpen=true;
+    render();
+    app.querySelector('[data-action="close-home-scan"]')?.focus();
+  }
+  function closeHomeScanModal(){
+    if(!state.homeScanOpen)return;
+    state.homeScanOpen=false;
+    const focusTarget=homeViewerTrigger;
+    homeViewerTrigger=null;
+    render();
+    if(focusTarget)app.querySelector(focusTarget)?.focus();
+  }
   function render(){
     destroyCreatorView();
     const pages={home,gallery,create:creator,compare,records,'relic-detail':relicDetail};
-    app.innerHTML=`<div class="shell">${header()}${(pages[state.page]||home)()}<div class="toast" id="toast"></div></div>`;
+    const shellClass=state.page==='home'?'shell home-shell':'shell heritage-shell';
+    app.innerHTML=`<div class="${shellClass}">${header()}${(pages[state.page]||home)()}<div class="toast" id="toast"></div>${state.page==='home'&&state.homeScanOpen?homeScanModal():''}</div>`;
     if(state.page==='create')requestAnimationFrame(()=>{
       renderPotteryPreview();
       bindDrawingCanvas();
     });
-    if(state.page==='home'){
-      const scannedRelic=relics.find(relic=>relic.objUrl);
-      if(scannedRelic)requestAnimationFrame(()=>renderRelicPreview(scannedRelic,'home-scan-preview'));
-    }
     if(state.page==='gallery')requestAnimationFrame(()=>renderRelicPreview(relics[state.relicIndex],'gallery-relic-preview'));
     if(state.page==='relic-detail')requestAnimationFrame(()=>renderRelicPreview(relics[state.relicIndex],'relic-detail-preview'));
     if(state.page==='compare')requestAnimationFrame(()=>{
@@ -592,6 +630,10 @@
       state.records.forEach((record,index)=>{
         if(!record.modelImage)renderPotteryPreview(`record-model-${index}`,recordPreviewOptions(record));
       });
+    });
+    if(state.page==='home'&&state.homeScanOpen)requestAnimationFrame(()=>{
+      const relic=relics.find(item=>item.objUrl);
+      if(relic)renderRelicPreview(relic,'home-modal-scan-preview');
     });
   }
   function notify(message){const el=document.getElementById('toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400)}
@@ -684,12 +726,17 @@
     Object.assign(state,{
       step:1,shape:'jar',detail:'round',shoulder:true,lower:true,cover:'open',
       body:'bowl',depth:'deep',legs:'inside',pattern:'none',clayColor:'#875844',
-      drawColor:'#f6e8d2',brushSize:12,strokes:[],note:'',completedCreation:false,
+      drawColor:'#f6e8d2',brushSize:12,strokes:[],note:'',artifactName:'',
+      artifactDescription:'',favoriteElement:'',completedCreation:false,
     });
   }
   function navigateToPage(page){
     if((state.page==='create'&&page!=='compare')||(page==='create'&&state.page!=='create'&&state.page!=='compare')){
       resetCreator();
+    }
+    if(page!=='home'){
+      state.homeScanOpen=false;
+      homeViewerTrigger=null;
     }
     state.page=page;
     render();
@@ -711,10 +758,30 @@
     return canvas.toDataURL('image/jpeg',.86);
   }
   async function save(){
+    const nameInput=document.getElementById('artifact-name');
+    const descriptionInput=document.getElementById('artifact-description');
+    const favoriteInput=document.getElementById('favorite-element');
+    const reflectionInput=document.getElementById('pot-note');
+    if(nameInput)state.artifactName=nameInput.value.trim();
+    if(descriptionInput)state.artifactDescription=descriptionInput.value.trim();
+    if(favoriteInput)state.favoriteElement=favoriteInput.value;
+    if(reflectionInput)state.note=reflectionInput.value.trim();
+    if(!state.artifactName){
+      nameInput?.focus();
+      throw new Error('나의 토기 이름을 입력해 주세요.');
+    }
+    if(!state.favoriteElement){
+      favoriteInput?.focus();
+      throw new Error('가장 마음에 드는 요소를 선택해 주세요.');
+    }
     const modelImage=captureCreationSnapshot();
     const result=await apiRequest('/api/creations',{
       method:'POST',
       body:JSON.stringify({
+        artifactName:state.artifactName,
+        artifactDescription:state.artifactDescription,
+        favoriteElement:state.favoriteElement,
+        reflection:state.note,
         shape:state.shape,
         detail:state.detail,
         detailName:chosenDetailName(),
@@ -729,7 +796,7 @@
         },
         color:state.clayColor,
         strokes:state.strokes,
-        note:state.note,
+        note:'',
         modelImage,
       }),
     });
@@ -786,7 +853,7 @@
     if(!modelSource)throw new Error('3D 토기 이미지가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
     const canvas=document.createElement('canvas');
     canvas.width=1200;
-    canvas.height=1600;
+    canvas.height=1900;
     const context=canvas.getContext('2d');
     if(!context)throw new Error('유물 카드 이미지를 만들 수 없습니다.');
     const background=context.createLinearGradient(0,0,1200,1600);
@@ -794,7 +861,7 @@
     background.addColorStop(1,'#e7d8c3');
     context.fillStyle=background;
     context.fillRect(0,0,canvas.width,canvas.height);
-    cardRoundRect(context,38,38,1124,1524,28);
+    cardRoundRect(context,38,38,1124,1824,28);
     context.fillStyle='#fffaf2';
     context.fill();
     context.strokeStyle='#d9c7ae';
@@ -811,30 +878,31 @@
     context.font='700 11px Manrope, sans-serif';
     context.fillText(`ARCHIVE  ${String(index+1).padStart(2,'0')}`,1110,103);
     context.textAlign='left';
-    cardRoundRect(context,80,170,1040,560,24);
+    cardRoundRect(context,80,170,1040,480,24);
     context.fillStyle='#eee1ce';
     context.fill();
     context.save();
     context.clip();
-    const imageScale=Math.min(960/modelSource.width,500/modelSource.height);
+    const imageScale=Math.min(960/modelSource.width,440/modelSource.height);
     const imageWidth=modelSource.width*imageScale;
     const imageHeight=modelSource.height*imageScale;
-    context.drawImage(modelSource,600-imageWidth/2,450-imageHeight/2,imageWidth,imageHeight);
+    context.drawImage(modelSource,600-imageWidth/2,410-imageHeight/2,imageWidth,imageHeight);
     context.restore();
     context.strokeStyle='#e0ceb5';
     context.lineWidth=1;
     context.stroke();
     context.fillStyle='#987d61';
     context.font='700 10px Manrope, sans-serif';
-    context.fillText('WORK TITLE',88,790);
+    context.fillText('WORK TITLE',88,710);
     context.fillStyle='#3d2b20';
     context.font='700 34px "Gowun Batang", serif';
-    context.fillText(item.title||`나의 ${item.shapeName||'백제 토기'}`,88,837);
+    const artifactTitle=item.artifactName||item.title||`나의 ${item.shapeName||'백제 토기'}`;
+    context.fillText(wrappedCanvasLines(context,artifactTitle,1024,1)[0]||'',88,758);
     context.strokeStyle='#e6d9c7';
     context.lineWidth=1;
     context.beginPath();
-    context.moveTo(88,870);
-    context.lineTo(1112,870);
+    context.moveTo(88,786);
+    context.lineTo(1112,786);
     context.stroke();
     const drawField=(label,value,x,y,width,maxLines=2)=>{
       context.fillStyle='#987d61';
@@ -846,31 +914,43 @@
         context.fillText(line,x,y+29+lineIndex*24);
       });
     };
-    drawField('SELECTED POTTERY TYPE',item.shapeName||'백제 토기',88,912,430,1);
-    drawField('MADE ON',item.date||'날짜 정보 없음',640,912,430,1);
-    drawField('FORM DETAILS',recordFeatures(item),88,1003,1024,2);
-    drawField('CREATIVE PATTERN',recordPattern(item),88,1093,1024,1);
-    cardRoundRect(context,80,1172,1040,242,18);
+    drawField('SELECTED POTTERY TYPE',item.shapeName||'백제 토기',88,822,430,1);
+    drawField('MADE ON',item.date||'날짜 정보 없음',640,822,430,1);
+    drawField('FORM DETAILS',recordFeatures(item),88,901,1024,2);
+    drawField('CREATIVE PATTERN',recordPattern(item),88,987,1024,1);
+    cardRoundRect(context,80,1042,1040,390,18);
     context.fillStyle='#f3eadc';
     context.fill();
     context.fillStyle='#8c6b4d';
     context.font='700 10px Manrope, sans-serif';
-    context.fillText('ARCHAEOLOGICAL REFERENCE',108,1210);
+    context.fillText('MY ARTIFACT',108,1080);
     context.fillStyle='#5d4937';
     context.font='500 15px "Noto Sans KR", sans-serif';
-    wrappedCanvasLines(context,recordArchaeology(item),1080,4).forEach((line,lineIndex)=>{
-      context.fillText(line,108,1250+lineIndex*27);
+    const reflection=item.reflection||item.note||'작성하지 않았어요.';
+    drawField('작품 설명',item.artifactDescription||'작성하지 않았어요.',108,1120,980,2);
+    drawField('가장 마음에 드는 요소',item.favoriteElement||'선택하지 않았어요.',108,1208,980,1);
+    drawField('제작 소감',reflection,108,1270,980,3);
+    cardRoundRect(context,80,1456,1040,255,18);
+    context.fillStyle='#f3eadc';
+    context.fill();
+    context.fillStyle='#8c6b4d';
+    context.font='700 10px Manrope, sans-serif';
+    context.fillText('ARCHAEOLOGICAL REFERENCE',108,1494);
+    context.fillStyle='#5d4937';
+    context.font='500 15px "Noto Sans KR", sans-serif';
+    wrappedCanvasLines(context,recordArchaeology(item),980,4).forEach((line,lineIndex)=>{
+      context.fillText(line,108,1534+lineIndex*27);
     });
     context.strokeStyle='#e2d4c2';
     context.beginPath();
-    context.moveTo(88,1472);
-    context.lineTo(1112,1472);
+    context.moveTo(88,1760);
+    context.lineTo(1112,1760);
     context.stroke();
     context.textAlign='center';
     context.fillStyle='#76523b';
     context.font='700 15px Manrope, sans-serif';
     context.letterSpacing='2px';
-    context.fillText('INSPIRED BY BAEKJE HERITAGE',600,1522);
+    context.fillText('INSPIRED BY BAEKJE HERITAGE',600,1808);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('유물 카드 PNG를 생성하지 못했습니다.');
     const url=URL.createObjectURL(blob);
@@ -883,6 +963,25 @@
   }
   function jsonDownload(index){const item=state.records[index];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(item,null,2)],{type:'application/json'}));a.download=`baekje-pottery-record-${item.id}.json`;a.click();URL.revokeObjectURL(a.href);notify('토기 기록 파일을 저장했어요.')}
   app.addEventListener('click',e=>{
+    const closeHomeScan=e.target.closest('[data-action="close-home-scan"]');
+    if(closeHomeScan||e.target.classList.contains('home-scan-backdrop')){
+      closeHomeScanModal();
+      return;
+    }
+    const openHomeScan=e.target.closest('[data-action="home-open-3d"]');
+    if(openHomeScan){
+      openHomeScanModal(openHomeScan);
+      return;
+    }
+    const scanHotspot=e.target.closest('[data-action="home-view-scan"]');
+    if(scanHotspot){
+      const scannedIndex=relics.findIndex(relic=>relic.objUrl);
+      if(scannedIndex<0){notify('전시 중인 스캔 OBJ 모델이 없습니다.');return}
+      state.relicIndex=scannedIndex;
+      navigateToPage('gallery');
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
     const page=e.target.closest('[data-page]');if(page){navigateToPage(page.dataset.page);window.scrollTo({top:0,behavior:'smooth'});return}
     const relicChoice=e.target.closest('[data-relic-index]');if(relicChoice){state.relicIndex=Number(relicChoice.dataset.relicIndex);render();return}
     const relic=e.target.closest('[data-relic]');if(relic){state.relicIndex=(state.relicIndex+(relic.dataset.relic==='next'?1:relics.length-1))%relics.length;render();return}
@@ -912,7 +1011,6 @@
     if(action==='undo-stroke'){state.strokes.pop();render();return}
     if(action==='clear-drawing'){state.strokes=[];render();return}
     if(action==='save'){
-      state.note=document.getElementById('pot-note')?.value.trim()||'';
       const button=e.target.closest('[data-action="save"]');
       if(button)button.disabled=true;
       save().catch(error=>{
@@ -925,6 +1023,8 @@
   });
   app.addEventListener('input',e=>{
     if(e.target.id==='pot-note')state.note=e.target.value;
+    if(e.target.id==='artifact-name')state.artifactName=e.target.value;
+    if(e.target.id==='artifact-description')state.artifactDescription=e.target.value;
     if(e.target.id==='clay-color'){
       state.clayColor=e.target.value;
       const canvas=document.getElementById('drawing-canvas');
@@ -940,6 +1040,10 @@
   });
   app.addEventListener('change',e=>{
     if(e.target.id==='obj-file' && e.target.files?.[0]) loadObjFile(e.target.files[0]);
+    if(e.target.id==='favorite-element')state.favoriteElement=e.target.value;
+  });
+  app.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&app.querySelector('.home-scan-backdrop'))closeHomeScanModal();
   });
   bootstrap();
 })();

@@ -187,8 +187,18 @@ function validateCreation(body) {
   const detail = typeof body.detail === 'string' ? body.detail : '';
   const detailName = typeof body.detailName === 'string' ? body.detailName : '';
   const note = typeof body.note === 'string' ? body.note.trim() : '';
-  if (detail.length > 80 || detailName.length > 160 || note.length > 1000) {
-    throw apiError(400, 'FIELD_TOO_LONG', '세부 형태 또는 메모의 길이가 너무 깁니다.');
+  const artifactFields = ['artifactName', 'artifactDescription', 'favoriteElement', 'reflection'];
+  if (artifactFields.some((field) => body[field] !== undefined && typeof body[field] !== 'string')) {
+    throw apiError(400, 'INVALID_ARTIFACT_FIELDS', 'MY ARTIFACT 내용은 문자열이어야 합니다.');
+  }
+  const artifactName = typeof body.artifactName === 'string' ? body.artifactName.trim() : '';
+  const artifactDescription = typeof body.artifactDescription === 'string' ? body.artifactDescription.trim() : '';
+  const favoriteElement = typeof body.favoriteElement === 'string' ? body.favoriteElement.trim() : '';
+  const reflection = typeof body.reflection === 'string' ? body.reflection.trim() : '';
+  if (detail.length > 80 || detailName.length > 160 || note.length > 1000
+    || artifactName.length > 60 || artifactDescription.length > 800
+    || favoriteElement.length > 100 || reflection.length > 1000) {
+    throw apiError(400, 'FIELD_TOO_LONG', '입력 문구의 길이가 너무 깁니다.');
   }
   const migrationKey = body.migrationKey;
   if (migrationKey !== undefined && (typeof migrationKey !== 'string' || migrationKey.length > 120)) {
@@ -206,6 +216,10 @@ function validateCreation(body) {
     strokes: validateStrokes(body.strokes),
     modelImage: validateModelImage(body.modelImage),
     note,
+    artifactName,
+    artifactDescription,
+    favoriteElement,
+    reflection,
     migrationKey,
   };
 }
@@ -225,7 +239,7 @@ async function createCreation(body) {
     const ordinal = ['첫 번째', '두 번째', '세 번째', '네 번째'][Math.min(records.length, 3)];
     const item = {
       id: crypto.randomUUID(),
-      title: `나의 ${ordinal} 백제 토기`,
+      title: input.artifactName || `나의 ${ordinal} 백제 토기`,
       date,
       createdAt: now.toISOString(),
       ...input,
