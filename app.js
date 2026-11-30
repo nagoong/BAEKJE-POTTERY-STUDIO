@@ -63,7 +63,7 @@
   function header(){const names=[['home','홈'],['gallery','전시실'],['create','제작실'],['compare','비교하기'],['records','기록실']];return `<header class="topbar"><button class="brand" data-page="home" aria-label="홈으로">${logo()}</button><nav class="nav" aria-label="주 메뉴">${names.map(([id,label])=>`<button data-page="${id}" class="${state.page===id||(state.page==='relic-detail'&&id==='gallery')?'active':''}">${label}</button>`).join('')}</nav><span class="profile-dot" title="로그인 기능 준비 중">⌂</span></header>`}
   function home(){
     return `<main class="home-page"><section class="home-reference-hero" aria-label="백제 디지털 유산 전시관">
-      <img class="home-reference-image" src="assets/design/baekje-digital-heritage-home.png" alt="백제의 시간을 빚다. 실제 유물을 관찰하고 나만의 백제 토기를 만들어 보세요. 직접 스캔한 심발형토기 OBJ 모델">
+      <img class="home-reference-image" src="assets/design/baekje-digital-heritage-home.png" srcset="assets/design/baekje-digital-heritage-home.png 1379w, assets/design/baekje-digital-heritage-home-2x.jpg 2758w" sizes="100vw" alt="백제의 시간을 빚다. 실제 유물을 관찰하고 나만의 백제 토기를 만들어 보세요. 직접 스캔한 심발형토기 OBJ 모델">
       <button class="home-hotspot home-create-hotspot" data-page="create" aria-label="나만의 토기 만들기"></button>
       <button class="home-hotspot home-gallery-hotspot" data-page="gallery" aria-label="유물 먼저 관람하기"></button>
       <button class="home-hotspot home-scan-hotspot" data-action="home-open-3d" aria-label="심발형토기 3D 모델 회전해서 보기"></button>

@@ -776,9 +776,10 @@ h1 { color: #432d20; }
 .heritage-shell > main { position: relative; z-index: 1; }
 .home-reference-hero {
   position: relative;
-  width: min(100%, 1379px);
+  width: 100%;
+  max-width: none;
   aspect-ratio: 1379 / 768;
-  margin: 0 auto;
+  margin: 0;
   overflow: hidden;
   background: #e6d0b6;
 }
