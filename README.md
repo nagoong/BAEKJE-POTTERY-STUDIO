@@ -4,7 +4,7 @@
 
 ## 실행
 
-프로젝트 폴더에서 `node server.js`를 실행한 뒤 `http://localhost:4173`을 엽니다. Node 서버가 웹 화면과 API를 함께 제공합니다.
+프로젝트 폴더에서 `node server.js`를 실행한 뒤 `http://localhost:4173`을 엽니다. Node 서버가 웹 화면과 API를 함께 제공합니다. Windows에서는 `start-local.bat`을 실행하면 서버를 시작하고 브라우저를 엽니다.
 
 ## 화면과 기능
 
